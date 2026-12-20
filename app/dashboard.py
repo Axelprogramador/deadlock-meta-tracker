@@ -87,6 +87,11 @@ st.caption(
     f"Ranked matches, {min_day} to {max_day} (UTC). "
     "Source: community Deadlock API (not affiliated with Valve)."
 )
+# Warn visitors when the data is old || Avisa a los visitantes cuando los datos son viejos
+days_old = (pd.Timestamp.now(tz="UTC").tz_localize(None).normalize() - data["date"].max()).days
+if days_old > 3:
+    st.warning(f"The latest data is {days_old} days old. || Los últimos datos tienen {days_old} días.")
+
 if start < RESET_DATE < end:
     st.info(
         "This range crosses the season reset (Nov 5-6). Rank groups hold a different "
@@ -182,6 +187,16 @@ with tab_hero:
         if start <= RESET_DATE <= end:
             chart = chart + reset
         st.altair_chart(chart, use_container_width=True)
+        st.caption("Vertical bars = 95% margin of error. Red line = season reset.")
+        # Tell which selected groups have no window above the minimum || Indica qué grupos seleccionados no tienen ninguna ventana por encima del mínimo
+        hidden = [g for g in groups if g not in set(w["rank_group"])]
+        if hidden:
+            st.caption(
+                f"Not enough matches to show: {', '.join(hidden)}. "
+                "Lower the minimum, widen the date range or use a longer window. "
+                "|| No hay partidas suficientes para mostrar: "
+                f"{', '.join(hidden)}. Baja el mínimo, amplía el rango de fechas o usa una ventana más larga."
+            )
 
 # ---- Tab 3: win rate of each hero in each rank group || Pestaña 3: winrate de cada heroe en cada rango----
 with tab_ranks:
