@@ -16,4 +16,4 @@ In Hero history, the vertical bars show how sure we can be about each point. Few
 
 ## Limitations
 
-Eternus has very few matches after the reset. A hero's first day is partial. The last day of data might be incomplete. Patches aren't marked on the charts yet.
+The last few days of data are provisional: the API keeps adding matches for several days afterwards.

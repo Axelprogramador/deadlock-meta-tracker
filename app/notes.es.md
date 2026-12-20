@@ -16,4 +16,4 @@ En Historial del héroe, las barras verticales muestran lo seguro que es cada pu
 
 ## Limitaciones
 
-Eternus tiene muy pocas partidas tras el reset. El primer día de un héroe es parcial. El último día de datos podría estar incompleto. Los parches aún no están marcados en las gráficas.
+Los últimos días de datos son provisionales: la API sigue añadiendo partidas durante varios días.
