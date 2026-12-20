@@ -18,9 +18,9 @@ Cuando acaba una temporada, los rangos se resetean. Lo vi en los datos hacia el 
 
 ## Margin of error // Margen de error
 
-The margin depends only on how many matches there are. Few matches, big margin. It doesn't cover other things, like better players picking a hero.
+In Hero history, the vertical bars show how sure we can be about each point. Few matches, long bar. They only reflect the number of matches, not things like better players picking a hero.
 
-El margen depende solo de cuántas partidas hay. Pocas partidas, margen grande. No cubre otras cosas, como que un héroe lo elijan mejores jugadores.
+En Hero history, las barras verticales muestran lo seguro que es cada punto. Pocas partidas, barra larga. Solo reflejan el número de partidas, no cosas como que un héroe lo elijan mejores jugadores.
 
 ## Limitations // Limitaciones
 

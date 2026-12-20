@@ -109,7 +109,6 @@ with tab_tier:
             "Icon": tier["hero"].map(icons),
             "Hero": tier["hero"],
             "Win rate (%)": tier["win_rate"] * 100,
-            "± (pts)": tier["moe"] * 100,
             "Matches": tier["matches"],
             "Pick share (%)": tier["pick_share"],
         }
@@ -117,7 +116,7 @@ with tab_tier:
     styled = tier_table.style.background_gradient(
         cmap="RdYlGn", subset=["Win rate (%)"], vmin=45, vmax=55
     ).format(
-        {"Win rate (%)": "{:.2f}", "± (pts)": "{:.2f}", "Matches": "{:,.0f}", "Pick share (%)": "{:.2f}"}
+        {"Win rate (%)": "{:.2f}", "Matches": "{:,.0f}", "Pick share (%)": "{:.2f}"}
     )
     st.dataframe(
         styled,
@@ -201,7 +200,6 @@ with tab_ranks:
             table = table.sort_values(f"{g_to} - {g_from} (pts)", ascending=False)
 
     st.dataframe(table, use_container_width=True)
-    st.caption("Win rate (%) per rank group. Empty cells: fewer matches than the minimum.")
 
 
 with tab_notes:
