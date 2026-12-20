@@ -8,6 +8,7 @@ import pandas as pd
 import streamlit as st
 
 DATA_FILE = Path(__file__).resolve().parents[1] / "data" / "processed" / "hero_daily.parquet"
+HEROES_FILE = DATA_FILE.with_name("heroes.parquet")
 RANK_ORDER = ["low", "mid", "high", "ascendant", "eternus"]
 RANK_LABELS = {
     "low": "Initiate-Sentinel",
@@ -16,7 +17,22 @@ RANK_LABELS = {
     "ascendant": "Ascendant",
     "eternus": "Eternus",
 }
-RESET_DATE = pd.Timestamp("2026-11-05")  # season reset detected in the rank-share data ||Para detectar resets de rango
+RESET_DATE = pd.Timestamp("2026-11-05")  # season reset detected in the rank-share data || Reset de rango en esta fecha
+RANK_COLORS = {
+    "low": "#719C47",        # Sentinel
+    "mid": "#B47FEB",        # Emissary
+    "high": "#955138",       # Oracle
+    "ascendant": "#C39751",
+    "eternus": "#5CE9A9",
+}
+RANK_EMOJI = { 
+    "low": "🟩", 
+    "mid": "🟪", 
+    "high": "🟫", 
+    "ascendant": "🟧", 
+    "eternus": "🟦"
+    }
+
 
 st.set_page_config(page_title="Deadlock hero stats", layout="wide")
 
@@ -25,6 +41,10 @@ st.set_page_config(page_title="Deadlock hero stats", layout="wide")
 def load_data() -> pd.DataFrame:
     return pd.read_parquet(DATA_FILE)
 
+@st.cache_data
+def load_heroes() -> pd.Series:
+    # Hero name -> portrait URL || Nombre del héroe -> URL del retrato
+    return pd.read_parquet(HEROES_FILE).set_index("hero")["icon_url"]
 
 def add_stats(df: pd.DataFrame, z: float = 1.96) -> pd.DataFrame:
     """Win rate from summed wins/matches, plus a normal-approximation margin of error."""
@@ -35,16 +55,18 @@ def add_stats(df: pd.DataFrame, z: float = 1.96) -> pd.DataFrame:
 
 
 data = load_data()
+icons = load_heroes()
 min_day, max_day = data["date"].min().date(), data["date"].max().date()
 
 # ---- Sidebar filters || Filtros ----
 st.sidebar.header("Filters")
-groups = st.sidebar.multiselect(
-    "Rank groups",
-    RANK_ORDER,
-    default=RANK_ORDER,
-    format_func=lambda g: f"{g} ({RANK_LABELS[g]})",
-)
+
+# Dropdown with one checkbox per rank group || Desplegable con una casilla por grupo de rango
+groups = []
+with st.sidebar.expander("Rank groups", expanded=True):
+    for g in RANK_ORDER:
+        if st.checkbox(f"{RANK_EMOJI[g]} {RANK_LABELS[g]}", value=True, key=f"rank_{g}"):
+            groups.append(g)
 date_range = st.sidebar.date_input(
     "Date range", value=(min_day, max_day), min_value=min_day, max_value=max_day
 )
@@ -61,14 +83,19 @@ start, end = (pd.Timestamp(d) for d in date_range)
 filtered = data[data["rank_group"].isin(groups) & data["date"].between(start, end)]
 
 st.title("Deadlock hero stats")
-st.caption("Ranked matches. Source: community Deadlock API (not affiliated with Valve).")
+st.caption(
+    f"Ranked matches, {min_day} to {max_day} (UTC). "
+    "Source: community Deadlock API (not affiliated with Valve)."
+)
 if start < RESET_DATE < end:
     st.info(
         "This range crosses the season reset (Nov 5-6). Rank groups hold a different "
         "share of players before and after it, so compare with care."
     )
 
-tab_tier, tab_hero, tab_ranks = st.tabs(["Tier list", "Hero history", "Rank comparison"])
+tab_tier, tab_hero, tab_ranks, tab_notes = st.tabs(
+    ["Tier list", "Hero history", "Rank comparison", "Notes"]
+)
 
 # ---- Tab 1: all heroes for the selected ranks and dates || Pestaña 1: todos los heroes para los rangos y fechas seleccionados ----
 with tab_tier:
@@ -76,25 +103,36 @@ with tab_tier:
     tier["pick_share"] = tier["matches"] / tier["matches"].sum() * 100
     tier = tier[tier["matches"] >= min_matches].sort_values("win_rate", ascending=False)
 
+    # color scale centered on 50% (the 45-55 range is my choice) || Escala de color centrada en 50 % (el rango 45-55 es una elección mía)
+    tier_table = pd.DataFrame(
+        {
+            "Icon": tier["hero"].map(icons),
+            "Hero": tier["hero"],
+            "Win rate (%)": tier["win_rate"] * 100,
+            "± (pts)": tier["moe"] * 100,
+            "Matches": tier["matches"],
+            "Pick share (%)": tier["pick_share"],
+        }
+    )
+    styled = tier_table.style.background_gradient(
+        cmap="RdYlGn", subset=["Win rate (%)"], vmin=45, vmax=55
+    ).format(
+        {"Win rate (%)": "{:.2f}", "± (pts)": "{:.2f}", "Matches": "{:,.0f}", "Pick share (%)": "{:.2f}"}
+    )
     st.dataframe(
-        pd.DataFrame(
-            {
-                "Hero": tier["hero"],
-                "Win rate (%)": (tier["win_rate"] * 100).round(2),
-                "± (pts)": (tier["moe"] * 100).round(2),
-                "Matches": tier["matches"],
-                "Pick share (%)": tier["pick_share"].round(2),
-            }
-        ),
+        styled,
         hide_index=True,
         use_container_width=True,
+        row_height=48,
+        column_config={"Icon": st.column_config.ImageColumn("", width="small")},
     )
-    st.caption("± is the 95% margin of error from sample size only. Pick share = share of all picks in the filter.")
 
 # ---- Tab 2: one hero by rank group || Pestaña 2: 1 heroe, agrupado por rango ----
 with tab_hero:
     col1, col2 = st.columns(2)
     hero = col1.selectbox("Hero", sorted(data["hero"].unique()))
+    if pd.notna(icons.get(hero)):
+        col1.image(icons[hero], width=72)
     window = col2.radio("Window", [1, 7, 14], index=1, horizontal=True, format_func=lambda d: f"{d} day(s)")
 
     h = filtered[filtered["hero"] == hero].copy()
@@ -113,7 +151,12 @@ with tab_hero:
 
         base = alt.Chart(w).encode(
             x=alt.X("window_start:T", title="Window start"),
-            color=alt.Color("rank_group:N", sort=RANK_ORDER, title="Rank group"),
+            color=alt.Color(
+                "rank_group:N",
+                sort=RANK_ORDER,
+                title="Rank group",
+                scale=alt.Scale(domain=RANK_ORDER, range=[RANK_COLORS[g] for g in RANK_ORDER]),
+            ),
         )
         y_scale = alt.Scale(zero=False)
         band = base.mark_area(opacity=0.15).encode(
@@ -128,7 +171,10 @@ with tab_hero:
             .mark_rule(color="red", strokeDash=[4, 4])
             .encode(x="date:T")
         )
-        st.altair_chart(band + line + reset, use_container_width=True)
+        chart = band + line
+        if start <= RESET_DATE <= end:
+            chart = chart + reset
+        st.altair_chart(chart, use_container_width=True)
         st.caption("Shaded band = 95% margin of error. Red line = season reset.")
 
 # ---- Tab 3: win rate of each hero in each rank group || Pestaña 3: winrate de cada heroe en cada rango----
@@ -149,3 +195,7 @@ with tab_ranks:
 
     st.dataframe(table, use_container_width=True)
     st.caption("Win rate (%) per rank group. Empty cells: fewer matches than the minimum.")
+
+
+with tab_notes:
+    st.markdown(Path(__file__).with_name("notes.md").read_text(encoding="utf-8"))
