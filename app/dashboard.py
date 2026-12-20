@@ -129,13 +129,12 @@ with tab_tier:
 
 # ---- Tab 2: one hero by rank group || Pestaña 2: 1 heroe, agrupado por rango ----
 with tab_hero:
-    col_icon, col1, col2 = st.columns([1, 5, 4], vertical_alignment="bottom")
+    col_icon, col1, col2 = st.columns([0.6, 6, 4], gap="small", vertical_alignment="bottom")
     hero = col1.selectbox("Hero", sorted(data["hero"].unique()))
     window = col2.radio("Window", [1, 7, 14], index=1, horizontal=True, format_func=lambda d: f"{d} day(s)")
 
     if pd.notna(icons.get(hero)):
         col_icon.image(icons[hero], width=72)
-    window = col2.radio("Window", [1, 7, 14], index=1, horizontal=True, format_func=lambda d: f"{d} day(s)")
 
     h = filtered[filtered["hero"] == hero].copy()
     origin = data["date"].min()
@@ -177,7 +176,6 @@ with tab_hero:
         if start <= RESET_DATE <= end:
             chart = chart + reset
         st.altair_chart(chart, use_container_width=True)
-        st.caption("Shaded band = 95% margin of error. Red line = season reset.")
 
 # ---- Tab 3: win rate of each hero in each rank group || Pestaña 3: winrate de cada heroe en cada rango----
 with tab_ranks:
