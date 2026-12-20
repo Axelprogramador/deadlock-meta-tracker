@@ -150,6 +150,11 @@ with tab_hero:
         w["low"] = (w["win_rate"] - w["moe"]) * 100
         w["high"] = (w["win_rate"] + w["moe"]) * 100
 
+        # Number each run of consecutive windows, so the line breaks where windows were dropped || Numera cada tramo de ventanas consecutivas, para que la línea se corte donde se descartaron ventanas
+        w = w.sort_values(["rank_group", "window_start"])
+        new_run = w.groupby("rank_group")["window_start"].diff().ne(pd.Timedelta(days=window))
+        w["run"] = new_run.cumsum()
+
         base = alt.Chart(w).encode(
             x=alt.X("window_start:T", title="Window start"),
             color=alt.Color(
@@ -160,11 +165,13 @@ with tab_hero:
             ),
         )
         y_scale = alt.Scale(zero=False)
-        band = base.mark_area(opacity=0.15).encode(
+        # Vertical error bars instead of a band: a band would join windows that have no data || Barras de error verticales en vez de una banda: la banda uniría ventanas sin datos
+        band = base.mark_rule(opacity=0.5).encode(
             y=alt.Y("low:Q", title="Win rate (%)", scale=y_scale), y2="high:Q"
         )
         line = base.mark_line(point=True).encode(
             y=alt.Y("win_rate_pct:Q", title="Win rate (%)", scale=y_scale),
+            detail="run:N",
             tooltip=["rank_group", "window_start", "matches", alt.Tooltip("win_rate_pct:Q", format=".2f")],
         )
         reset = (
