@@ -1,0 +1,40 @@
+name: Update data // Actualiza los datos
+
+on:
+  schedule:
+    - cron: "0 6 * * *"   # every day at 06:00 UTC || cada día a las 06:00 UTC
+  workflow_dispatch:       # manual button in the Actions tab || botón manual en la pestaña Actions
+
+permissions:
+  contents: write         
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      
+      - run: pip install pandas pyarrow requests
+
+      - run: python src/ingest/update_daily.py
+
+      - name: Commit and push if the data changed
+        run: |
+          if git diff --quiet -- data/processed; then
+            echo "No changes"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/processed
+          git commit -m "Update processed data // Actualiza los datos procesados"
+          git push
