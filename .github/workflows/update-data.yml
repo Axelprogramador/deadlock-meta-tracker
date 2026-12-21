@@ -6,7 +6,7 @@ on:
   workflow_dispatch:       # manual button in the Actions tab || botón manual en la pestaña Actions
 
 permissions:
-  contents: write         
+  contents: write
 
 concurrency:
   group: update-data
@@ -18,11 +18,10 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - uses: actions/setup-python@v7.1.0
-  	with:
-    		python-version: '3.15'
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
 
-      
       - run: pip install pandas pyarrow requests
 
       - run: python src/ingest/update_daily.py
