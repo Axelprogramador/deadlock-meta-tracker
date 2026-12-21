@@ -16,7 +16,7 @@ DATA_FILE = PROCESSED_DIR / "hero_daily.parquet"
 HEROES_FILE = PROCESSED_DIR / "heroes.parquet"
 
 # Days fetched again each run, the API may still be completing the latest ones || Días que se vuelven a pedir cada vez, la API puede estar completando los últimos
-REFETCH_DAYS = 7
+REFETCH_DAYS = 14
 
 
 def main() -> None:
