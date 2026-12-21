@@ -16,4 +16,4 @@ En Historial del héroe, las barras verticales muestran lo seguro que es cada pu
 
 ## Limitaciones
 
-Los últimos días de datos son provisionales: la API sigue añadiendo partidas durante varios días.
+Las dos últimas semanas de datos son provisionales: la API sigue añadiendo partidas durante días, sobre todo de rangos bajos.

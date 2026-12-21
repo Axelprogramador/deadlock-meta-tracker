@@ -18,6 +18,7 @@ RANK_LABELS = {
     "eternus": "Eternus",
 }
 RESET_DATE = pd.Timestamp("2026-11-05")  # season reset detected in the rank-share data || Reset de rango en esta fecha
+PROVISIONAL_DAYS = 14  # must equal to REFETCH_DAYS in update_daily.py || matener igual que REFETCH_DAYS en update_daily.py
 RANK_COLORS = {
     "low": "#719C47",        # Sentinel
     "mid": "#B47FEB",        # Emissary
@@ -70,6 +71,7 @@ TEXT = {
         ),
         "compare_from": "Compare from",
         "compare_to": "to",
+        "provisional": "The last {days} days (since {since}) are provisional: the API keeps adding matches afterwards, especially from lower ranks.",
     },
     "es": {
         "filters": "Filtros",
@@ -106,6 +108,7 @@ TEXT = {
         ),
         "compare_from": "Comparar desde",
         "compare_to": "hasta",
+        "provisional": "Los últimos {days} días (desde el {since}) son provisionales: la API sigue añadiendo partidas después, sobre todo de rangos bajos.",
     },
 }
 
@@ -180,6 +183,11 @@ if days_old > 3:
 
 if start < RESET_DATE < end:
     st.info(t("reset_notice"))
+    
+# Last days are still being completed by the API || La API aún está completando los últimos días
+provisional_start = pd.Timestamp(max_day) - pd.Timedelta(days=PROVISIONAL_DAYS - 1)
+if end >= provisional_start:
+    st.caption(t("provisional", days=PROVISIONAL_DAYS, since=provisional_start.date()))
 
 tab_tier, tab_hero, tab_ranks, tab_notes = st.tabs(
     [t("tab_tier"), t("tab_hero"), t("tab_ranks"), t("tab_notes")]

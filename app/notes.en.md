@@ -16,4 +16,4 @@ In Hero history, the vertical bars show how sure we can be about each point. Few
 
 ## Limitations
 
-The last few days of data are provisional: the API keeps adding matches for several days afterwards.
+The last two weeks of data are provisional: the API keeps adding matches for days afterwards, mostly from lower ranks.
