@@ -1,0 +1,5 @@
+# requirements-dev.txt: notebook and ingestion scripts || notebook y scripts de ingesta
+-r requirements.txt
+jupyter
+matplotlib
+requests
